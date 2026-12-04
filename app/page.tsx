@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Camera,
   Check,
+  ChevronDown,
   ClipboardList,
   CircleHelp,
   Download,
@@ -28,6 +29,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { defaultCourses, formatPeriod, getRoundStatus, initialPlayers, isTeamFormat, rounds } from "@/lib/data";
+import { coursePhotos } from "@/lib/course-photos";
 import { getCourseSetup, getHandicapHistory, getPlayingHandicap, getTournamentHandicap, getTournamentHandicapSnapshot, getTee } from "@/lib/handicap";
 import { getSharedStorageConfiguration, loadOrCreateSharedTournamentData, saveSharedTournamentData } from "@/lib/shared-storage";
 import type { AttendanceStatus, CourseSetup, Player, Round, RoundFormat, Score, Team, Tee, TournamentData, View } from "@/lib/types";
@@ -570,6 +572,7 @@ export default function Home() {
   const [overrideRoundId, setOverrideRoundId] = useState("1");
   const [overrideHandicapDraft, setOverrideHandicapDraft] = useState("");
   const [editingTeamId, setEditingTeamId] = useState("");
+  const [expandedCourseRoundId, setExpandedCourseRoundId] = useState<number | null>(null);
   const [editingRoundId, setEditingRoundId] = useState<number | null>(null);
   const [editingTeeId, setEditingTeeId] = useState("");
   const [newRoundCourse, setNewRoundCourse] = useState("");
@@ -892,7 +895,6 @@ export default function Home() {
 
   function handleAddTeam(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!adminUnlocked) return;
     if (!isTeamFormat(selectedRound.format)) {
       showToast("Velg en lagrunde før du setter sammen et lag.");
       return;
@@ -1586,7 +1588,14 @@ export default function Home() {
                 <div className="panel-head"><div><div className="panel-title">Turneringsprogram</div><div className="panel-kicker">{tournamentRounds.length} stopp. Én mester.</div></div><button className="subtle-link" onClick={() => changeView("scorecard")}>Scorekort <ArrowRight size={13} /></button></div>
                 <div className="round-list">
                   {tournamentRounds.map((round) => <div className="round-admin-row" key={round.id}>
-                    <RoundRow round={round} teeName={getTee(data.courses, round.id)?.name} scores={data.scores} active={round.id === nextRound.id} admin={adminUnlocked} onEdit={() => setEditingRoundId(round.id)} onDelete={() => handleDeleteRound(round)} onSelect={() => { selectRound(round.id); setView("scorecard"); }} />
+                    <RoundRow round={round} teeName={getTee(data.courses, round.id)?.name} scores={data.scores} active={round.id === nextRound.id} expanded={expandedCourseRoundId === round.id} admin={adminUnlocked} onEdit={() => setEditingRoundId(round.id)} onDelete={() => handleDeleteRound(round)} onSelect={() => setExpandedCourseRoundId((current) => current === round.id ? null : round.id)} />
+                    {expandedCourseRoundId === round.id && <CourseDetails
+                      round={round}
+                      photo={coursePhotos[round.id]}
+                      teeName={getTee(data.courses, round.id)?.name}
+                      scoreCount={data.scores.filter((score) => score.roundId === round.id).length}
+                      onViewScorecard={() => { selectRound(round.id); setView("scorecard"); }}
+                    />}
                     {adminUnlocked && editingRoundId === round.id && <RoundEditor round={round} onSave={handleSaveRound} onCancel={() => setEditingRoundId(null)} />}
                   </div>)}
                 </div>
@@ -1686,13 +1695,13 @@ export default function Home() {
             </div>
 
             <div className="content-panel" style={{ marginTop: 15 }}>
-              <div className="content-panel-header"><div><h3>Lagoppstilling</h3><p>Opprett 2-mannslag for valgt runde. Hver spiller kan kun være på ett lag per runde.</p></div><span className="team-icon"><Users size={16} /></span></div>
-              {adminUnlocked ? <form className="team-builder" onSubmit={handleAddTeam}>
+              <div className="content-panel-header"><div><h3>Lagoppstilling</h3><p>Alle kan opprette 2-mannslag for valgt runde. Hver spiller kan kun være på ett lag per runde. Admin kan redigere og slette lag.</p></div><span className="team-icon"><Users size={16} /></span></div>
+              <form className="team-builder" onSubmit={handleAddTeam}>
                   <div className="field"><label htmlFor="team-round">Velg lagrunde</label><select id="team-round" value={selectedRoundId} onChange={(event) => { selectRound(Number(event.target.value)); setTeamPlayerOne(""); setTeamPlayerTwo(""); }}><option value="" disabled>Velg runde</option>{tournamentRounds.filter((round) => isTeamFormat(round.format)).map((round) => <option key={round.id} value={round.id}>Runde {round.id} · {round.course} ({round.format})</option>)}</select></div>
                   <div className="field"><label htmlFor="team-first">Spiller 1</label><select id="team-first" value={teamPlayerOne} onChange={(event) => setTeamPlayerOne(event.target.value)}><option value="">Velg spiller</option>{playerOptions.filter((player) => player.id !== teamPlayerTwo).map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></div>
                   <div className="field"><label htmlFor="team-second">Spiller 2</label><select id="team-second" value={teamPlayerTwo} onChange={(event) => setTeamPlayerTwo(event.target.value)}><option value="">Velg spiller</option>{playerOptions.filter((player) => player.id !== teamPlayerOne).map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></div>
                   <button className="primary-button" type="submit"><Plus size={14} /> Opprett lag</button>
-                </form> : <div className="admin-locked-note"><Lock size={13} /> Lås opp Admin for å opprette, redigere eller slette lag.</div>}
+                </form>
               {selectedRoundTeams.length ? (
                 <div className="team-list">{selectedRoundTeams.map((team) => editingTeamId === team.id && adminUnlocked
                   ? <TeamEditor key={team.id} team={team} players={data.players} rounds={tournamentRounds} teams={data.teams} onSave={handleSaveTeam} onCancel={() => setEditingTeamId("")} />
@@ -1995,20 +2004,52 @@ function StatCard({ label, value, note, icon }: { label: string; value: string; 
   return <div className="stat-card"><div className="stat-top"><span>{label}</span><span className="stat-icon">{icon}</span></div><strong className="stat-value">{value}</strong><div className="stat-note">{note}</div></div>;
 }
 
-function RoundRow({ round, teeName, scores, active, admin, onEdit, onDelete, onSelect }: { round: Round; teeName?: string; scores: Score[]; active: boolean; admin: boolean; onEdit: () => void; onDelete: () => void; onSelect: () => void }) {
+function RoundRow({ round, teeName, scores, active, expanded, admin, onEdit, onDelete, onSelect }: { round: Round; teeName?: string; scores: Score[]; active: boolean; expanded: boolean; admin: boolean; onEdit: () => void; onDelete: () => void; onSelect: () => void }) {
   const status = getRoundStatus(round);
   const hasScores = scores.some((score) => score.roundId === round.id);
   const Icon = isTeamFormat(round.format) ? Users : UserRound;
   return (
     <div className="round-row-with-actions">
-      <button className={`round-row${active ? " active-row" : ""}`} onClick={onSelect} style={{ width: "100%", textAlign: "left", background: "none", border: 0 }}>
+      <button className={`round-row${active ? " active-row" : ""}${expanded ? " expanded-row" : ""}`} type="button" aria-expanded={expanded} onClick={onSelect} style={{ width: "100%", textAlign: "left", background: "none", border: 0 }}>
         <span className="round-number">{String(round.id).padStart(2, "0")}</span>
         <span><span className="round-name">{round.course}{teeName && <span className="round-tee-name"> · Tee: {teeName}</span>}</span><span className="round-meta"><span>{formatPeriod(round)}</span><span className="format-tag"><Icon size={11} /> {round.format}</span>{hasScores && <span style={{ color: "#f15a24" }}>· Scorekort registrert</span>}</span></span>
         <span className={`status ${status}`}>{getStatusLabel(status)}</span>
-        <span className="round-arrow"><ArrowRight size={13} /></span>
+        <span className="round-arrow"><ChevronDown size={15} /></span>
       </button>
       {admin && <div className="round-row-actions"><button className="icon-button" type="button" aria-label={`Rediger runde ${round.id}`} onClick={onEdit}><Pencil size={14} /></button><button className="icon-button danger" type="button" aria-label={`Slett runde ${round.id}`} onClick={onDelete}><Trash2 size={14} /></button></div>}
     </div>
+  );
+}
+
+function CourseDetails({ round, photo, teeName, scoreCount, onViewScorecard }: { round: Round; photo?: (typeof coursePhotos)[number]; teeName?: string; scoreCount: number; onViewScorecard: () => void }) {
+  return (
+    <section className="course-details" aria-label={`Informasjon om ${round.course}`}>
+      {photo ? (
+        <figure className="course-details-photo">
+          <img src={photo.src} alt={photo.alt} loading="lazy" />
+          <figcaption>
+            <span>{photo.title} · {photo.creator}</span>
+            <a href={photo.sourceUrl} target="_blank" rel="noreferrer">Bildekilde</a>
+            <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a>
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="course-details-no-photo">Det er ikke lagt inn bilde for denne banen ennå.</div>
+      )}
+      <div className="course-details-content">
+        <div className="eyebrow">Banedetaljer · Runde {round.id}</div>
+        <h3>{round.course}</h3>
+        <p className="course-details-location">{round.location}</p>
+        <div className="course-details-facts">
+          <div><span>Periode</span><strong>{formatPeriod(round)}</strong></div>
+          <div><span>Spilleformat</span><strong>{round.format}</strong></div>
+          <div><span>Banepar</span><strong>{round.par}</strong></div>
+          <div><span>Scorekort</span><strong>{scoreCount}</strong></div>
+          {teeName && <div><span>Tee-sted</span><strong>{teeName}</strong></div>}
+        </div>
+        <button className="primary-button" type="button" onClick={onViewScorecard}>Gå til scorekort <ArrowRight size={14} /></button>
+      </div>
+    </section>
   );
 }
 

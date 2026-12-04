@@ -2,6 +2,8 @@
 
 Mobilvennlig turneringsapp for ni runder med spilleradministrasjon, lag, scorekort og sammenlagt leaderboard.
 
+Trykk på en runde i Oversikt for å se baneinformasjon, scorekortstatus og et bilde med lisenskreditering.
+
 Regler-fanen beskriver spilleformater, poengfordeling, scoreføring og handicapberegning. Admin kan redigere simulator- og husreglene; teksten lagres sammen med turneringsdataene og følger sikkerhetskopien.
 
 ## Kom i gang
@@ -42,7 +44,7 @@ Scorekortbilder komprimeres i nettleseren til JPEG (maks. 1000 px bredde, kvalit
 
 ## Admin
 
-Admin åpnes fra hengelås-knappen med standard-PIN `2026`. PIN-koden kan endres i `ADMIN_PIN` i `app/page.tsx`. Opplåsing varer i fanens `sessionStorage`. Admin kan redigere/slette spillere, lag, score, runder og tee-steder, styre manuelle HCP-overstyringer og eksportere/importere JSON-sikkerhetskopier. Sletting krever bekreftelse; full nullstilling krever en ekstra bekreftelse.
+Admin åpnes fra hengelås-knappen med standard-PIN `2026`. PIN-koden kan endres i `ADMIN_PIN` i `app/page.tsx`. Opplåsing varer i fanens `sessionStorage`. Alle kan opprette lag; Admin kan redigere/slette spillere og lag, redigere score og runder, administrere tee-steder, styre manuelle HCP-overstyringer og eksportere/importere JSON-sikkerhetskopier. Sletting krever bekreftelse; full nullstilling krever en ekstra bekreftelse.
 
 Admin-PIN er en klientbasert grensesnittlås, ikke serverbasert autentisering. PIN-koden finnes i klientkoden. Med offentlig Supabase-policy kan alle som får tak i appens adresse lese og endre turneringsdata. Ikke bruk dette som sikkerhetsgrense for sensitive data.
 
