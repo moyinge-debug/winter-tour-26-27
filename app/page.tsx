@@ -1454,7 +1454,7 @@ export default function Home() {
     <div className="app-shell">
       <header className="page-wrap topbar">
         <div className="brand">
-          <img className="brand-mark" src="/icons/logo%20ny.jpg" alt="Winter Tour 26/27" />
+          <img className="brand-mark" src="/icons/logo-ny-transparent.png" alt="Winter Tour 26/27" />
           <span className="brand-name">Winter Tour</span>
         </div>
         <div className="topbar-right">
