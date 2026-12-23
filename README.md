@@ -30,13 +30,13 @@ Supabase lagrer én felles turneringspost. Vent til statusen viser «Felles lagr
 
 ## Sammenlagt leaderboard
 
-Leaderboard summerer netto score mot par (`brutto slag − spille-HCP − banepar`) fra registrerte runder og rangerer laveste totalsum først. I singelrunder brukes spillerens spillehandicap; i lagrunder brukes gjennomsnittet av spillernes spillehandicap, og lagets netto score føres på begge spillerne.
+Leaderboard summerer netto score mot par (`brutto slag − spille-HCP − banepar`) fra registrerte runder og rangerer laveste totalsum først. Sammenlagtvisningen viser også nettoresultatet for hver runde i egne R1-, R2-kolonner. I singelrunder brukes spillerens spillehandicap; i lagrunder rundes gjennomsnittet av spillernes spillehandicap opp til nærmeste heltall, og lagets netto score føres på begge spillerne.
 
 ## Handicap og tee-oppsett
 
 Spillerens registrerte handicap er Start-HCP, lagret med én desimal. Turnerings-HCP for hver runde beregnes fra Start-HCP og resultatene i tidligere runder. Spillehandicap er `Turnerings-HCP × (Slope / 113) + (CR − Par)`, avrundet til nærmeste heltall. Etter registrert score justeres HCP med `(brutto − spillehandicap − Par) / 2`, avrundet til én desimal. Endring eller sletting av en score beregner automatisk senere runder på nytt.
 
-I lagrunder benytter lagresultatet gjennomsnittlig spillehandicap. Lagets brutto score brukes for hver lagspiller når deres individuelle HCP-utvikling beregnes. Tee-oppsettene har redigerbare, veiledende startverdier; bekreft CR og Slope med golfklubben. Med Supabase konfigurert synkroniseres turneringsdata på tvers av nettleser og hjemskjerm-app, og en lokal kopi beholdes som cache.
+I lagrunder benytter lagresultatet gjennomsnittlig spillehandicap, rundet opp til nærmeste heltall. Lagets brutto score brukes for hver lagspiller når deres individuelle HCP-utvikling beregnes. Tee-oppsettene har redigerbare, veiledende startverdier; bekreft CR og Slope med golfklubben. Med Supabase konfigurert synkroniseres turneringsdata på tvers av nettleser og hjemskjerm-app, og en lokal kopi beholdes som cache.
 
 Admin kan importere tee-data fra en Golfify-kurside; hentede tee-steder vises først i en forhåndsvisning og lagres først etter bekreftelse. Score kan registreres manuelt eller foreslås fra et bilde med Tesseract.js OCR. OCR kan lese feil, så kontroller alltid tee, spiller og score før du lagrer. Tekstimport av tee-oppsett støtter linjer som `Hvit | Par 72 | CR 73,1 | Slope 132` eller `Hvit 72 73.1 132`.
 

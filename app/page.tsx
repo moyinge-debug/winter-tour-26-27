@@ -269,7 +269,7 @@ function scoreEntries(roundId: number, data: TournamentData): ResultRow[] {
         .map((playerId) => data.players.find((player) => player.id === playerId))
         .filter((player): player is Player => player !== undefined)
         .map((player) => getPlayingHandicap(getTournamentHandicap(player, roundId, data), scoreTee ?? { id: "", name: "", par: round.par, courseRating: round.par, slopeRating: 113 }));
-      const playingHandicap = playingHandicaps.length ? playingHandicaps.reduce((sum, value) => sum + value, 0) / playingHandicaps.length : 0;
+      const playingHandicap = playingHandicaps.length ? Math.ceil(playingHandicaps.reduce((sum, value) => sum + value, 0) / playingHandicaps.length) : 0;
       return {
         entryId: team.id,
         label: team.name,
@@ -309,6 +309,7 @@ function getLeaderboard(data: TournamentData) {
     roundsPlayed: 0,
     grossScore: 0,
     singleRoundsPlayed: 0,
+    roundResults: new Map<number, number>(),
   }]));
   for (const round of data.rounds ?? rounds) {
     for (const result of scoreEntries(round.id, data)) {
@@ -317,6 +318,7 @@ function getLeaderboard(data: TournamentData) {
         if (total) {
           total.netScore += result.netStrokes;
           total.roundsPlayed++;
+          total.roundResults.set(round.id, result.netStrokes);
           if (round.format === "Single" && result.playerIds.length === 1) {
             total.grossScore += result.strokes;
             total.singleRoundsPlayed++;
@@ -338,6 +340,7 @@ function getLeaderboard(data: TournamentData) {
       player,
       netScore: total?.netScore ?? 0,
       roundsPlayed: total?.roundsPlayed ?? 0,
+      roundResults: total?.roundResults ?? new Map<number, number>(),
       handicapChange,
       averageGrossScore: total && total.singleRoundsPlayed > 0
         ? total.grossScore / total.singleRoundsPlayed
@@ -724,7 +727,7 @@ export default function Home() {
     ? selectedPlayerHandicaps.map((handicap) => getPlayingHandicap(handicap, selectedTee))
     : [];
   const averagePlayingHandicap = selectedPlayingHandicaps.length
-    ? selectedPlayingHandicaps.reduce((sum, handicap) => sum + handicap, 0) / selectedPlayingHandicaps.length
+    ? Math.ceil(selectedPlayingHandicaps.reduce((sum, handicap) => sum + handicap, 0) / selectedPlayingHandicaps.length)
     : 0;
   const numericScore = Number(strokes);
   const validLiveScore = Number.isInteger(numericScore) && numericScore >= 40 && numericScore <= 180;
@@ -1810,9 +1813,12 @@ export default function Home() {
               </div>
               {leaderboardMode === "overall" ? (
                 <>
-                  <div className="score-table-wrap"><table className="leaderboard-table"><thead><tr><th>Plass</th><th>Spiller</th><th>Til par Netto</th><th>Snitt brutto</th></tr></thead><tbody>
-                    {overallLeaderboard.map(({ player, netScore, roundsPlayed, averageGrossScore, handicapChange }, index) => {
-                      return <tr key={player.id}><td className={index === 0 && roundsPlayed > 0 ? "trophy-rank" : "table-rank"}>{String(index + 1).padStart(2, "0")}{index === 0 && roundsPlayed > 0 ? "  ♛" : ""}</td><td><span className="player-inline"><PlayerAvatar name={player.name} dark /><span><span>{player.name}</span><small className="leaderboard-hcp-change">Endring HCP <span className={handicapChange < 0 ? "hcp-change-negative" : handicapChange > 0 ? "hcp-change-positive" : ""}>{handicapChange > 0 ? "+" : ""}{handicapChange.toFixed(1)}</span></small></span></span></td><td className="leader-total-cell">{roundsPlayed ? formatRelativeScore(netScore) : "—"}</td><td>{averageGrossScore === undefined ? "—" : formatScore(averageGrossScore)}</td></tr>;
+                  <div className="score-table-wrap"><table className="leaderboard-table"><thead><tr><th>Plass</th><th>Spiller</th><th>Til par Netto</th><th>Snitt brutto</th>{tournamentRounds.map((round) => <th key={round.id}>R{round.id}</th>)}</tr></thead><tbody>
+                    {overallLeaderboard.map(({ player, netScore, roundsPlayed, averageGrossScore, handicapChange, roundResults }, index) => {
+                      return <tr key={player.id}><td className={index === 0 && roundsPlayed > 0 ? "trophy-rank" : "table-rank"}>{String(index + 1).padStart(2, "0")}{index === 0 && roundsPlayed > 0 ? "  ♛" : ""}</td><td><span className="player-inline"><PlayerAvatar name={player.name} dark /><span><span>{player.name}</span><small className="leaderboard-hcp-change">Endring HCP <span className={handicapChange < 0 ? "hcp-change-negative" : handicapChange > 0 ? "hcp-change-positive" : ""}>{handicapChange > 0 ? "+" : ""}{handicapChange.toFixed(1)}</span></small></span></span></td><td className="leader-total-cell">{roundsPlayed ? formatRelativeScore(netScore) : "—"}</td><td>{averageGrossScore === undefined ? "—" : formatScore(averageGrossScore)}</td>{tournamentRounds.map((round) => {
+                        const result = roundResults.get(round.id);
+                        return <td key={round.id}>{result === undefined ? "—" : formatRelativeScore(result)}</td>;
+                      })}</tr>;
                     })}
                   </tbody></table></div>
                   <div className="leaderboard-foot">Score er summen av netto score mot par fra registrerte runder; lavest sum vinner. Snitt brutto beregnes kun fra spillerens registrerte singelrunder. Lagresultater føres på begge spillerne.</div>
@@ -1872,7 +1878,7 @@ export default function Home() {
                   <li><strong>Start-HCP:</strong> Hver spiller starter turneringen med sitt utendørs handicap.</li>
                   <li><strong>Slik beregnes Spillehandicap:</strong> Turnerings-HCP × (Teeens slopeverdi ÷ 113) + (Teeens course rating − Teeens par). Resultatet avrundes til nærmeste heltall.</li>
                   <li><strong>Eksempel:</strong> Hvis en spiller har Turnerings-HCP 18, og teeen har Slope 136, Course Rating 72,8 og Par 72, blir Spillehandicap: 18 × (136 ÷ 113) + (72,8 − 72) = 22,46 → 22.</li>
-                  <li><strong>Lag:</strong> I lagrunder beregnes Spillehandicap for hver spiller på laget, og gjennomsnittet av disse brukes i lagresultatet.</li>
+                  <li><strong>Lag:</strong> I lagrunder beregnes Spillehandicap for hver spiller på laget. Gjennomsnittet rundes opp til nærmeste heltall og brukes i lagresultatet.</li>
                   <li><strong>Justering etter runden:</strong> Netto resultat mot par deles på 2 og legges til Turnerings-HCP. Justeringen avrundes til én desimal før neste runde.</li>
                 </ul>
                 <div className="rules-example"><strong>Eksempel</strong><p>Spiller du −2 netto på en runde, justeres handicappet ditt ned med −1.0 før neste runde. Spiller du +4 netto, justeres det opp med +2.0.</p></div>
