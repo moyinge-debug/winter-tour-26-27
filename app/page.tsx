@@ -150,7 +150,7 @@ async function preprocessTrackManImage(file: File): Promise<HTMLCanvasElement> {
   const sourceWidth = bitmap instanceof HTMLImageElement ? bitmap.naturalWidth : bitmap.width;
   const sourceHeight = bitmap instanceof HTMLImageElement ? bitmap.naturalHeight : bitmap.height;
   const cropTop = Math.floor(sourceHeight * 0.25);
-  const cropHeight = Math.max(1, Math.ceil(sourceHeight * 0.40));
+  const cropHeight = Math.max(1, Math.ceil(sourceHeight * 0.60));
   const scale = Math.max(1, 2000 / sourceWidth);
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(sourceWidth * scale);
